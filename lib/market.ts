@@ -46,7 +46,8 @@ async function readMarket(url: string, init?: RequestInit): Promise<unknown> {
     ...init,
     headers: {
       accept: "application/json",
-      "user-agent": "CandleFolio/1.0",
+      // Browsers forbid setting User-Agent, so the client omits it.
+      ...(typeof window === "undefined" ? { "user-agent": "CandleFolio/1.0" } : {}),
       ...(init?.headers ?? {}),
     },
     cache: "no-store",
