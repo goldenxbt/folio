@@ -18,6 +18,7 @@ import {
   type Layout,
 } from "@/lib/layout";
 import { subscribeTicker, type LiveTick } from "@/lib/live-ticker";
+import { loadQuotes } from "@/lib/market-client";
 import type { MarketSource, Quote, QuotesResponse } from "@/lib/types";
 
 const QUOTE_REFRESH_MS = 60_000;
@@ -83,12 +84,7 @@ export function Dashboard() {
 
     async function load() {
       try {
-        const response = await fetch("/api/quotes", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw new Error("unavailable");
-        const body = (await response.json()) as Partial<QuotesResponse>;
+        const body: Partial<QuotesResponse> = await loadQuotes();
         if (controller.signal.aborted) return;
         if (!Array.isArray(body.quotes)) throw new Error("invalid");
         hasData = true;

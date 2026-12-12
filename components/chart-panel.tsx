@@ -34,6 +34,7 @@ import {
   type ChartMode,
 } from "@/lib/layout";
 import type { LiveTick } from "@/lib/live-ticker";
+import { loadCandles } from "@/lib/market-client";
 import type { Candle, MarketSource, Quote } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -330,17 +331,12 @@ export function ChartPanel({
 
     async function load(replace: boolean) {
       try {
-        const params = new URLSearchParams({ coin: coinId, interval, span });
-        if (versus?.id) params.set("versus", versus.id);
-        const response = await fetch(`/api/candles?${params}`, {
-          signal: controller.signal,
+        const body = await loadCandles({
+          coin: coinId,
+          interval,
+          span,
+          versus: versus?.id,
         });
-        if (!response.ok) throw new Error("unavailable");
-        const body = (await response.json()) as {
-          candles?: unknown;
-          source?: MarketSource;
-          interval?: string;
-        };
         if (controller.signal.aborted) return;
         const candles = parseCandles(body.candles);
         if (!candles) throw new Error("invalid");
@@ -391,17 +387,13 @@ export function ChartPanel({
       olderRef.current = controller;
       setState((current) => ({ ...current, loadingOlder: true }));
 
-      const params = new URLSearchParams({
+      void loadCandles({
         coin: coinId,
         interval,
         before: String(first.time),
-      });
-      if (versus?.id) params.set("versus", versus.id);
-
-      void fetch(`/api/candles?${params}`, { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error("unavailable");
-          const body = (await response.json()) as { candles?: unknown };
+        versus: versus?.id,
+      })
+        .then((body) => {
           const older = parseCandles(body.candles) ?? [];
           if (controller.signal.aborted) return;
           setState((current) => {
